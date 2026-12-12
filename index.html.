@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0d">
+<title>AZ FINANCE - Alfarezi.id</title>
+<style>
+:root {
+  --bg:#0b0b0d;
+  --panel:#171719;
+  --gold:#d6b35b;
+  --muted:#a6a6aa;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:#f6f3ea;
+  font:15px system-ui,-apple-system,sans-serif;
+}
+main {max-width:760px;margin:auto;padding:22px 16px 40px}
+header {
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:28px;
+}
+.brand {font-weight:850;letter-spacing:2px;color:var(--gold);font-size:21px}
+.pill {
+  border:1px solid #514426;color:var(--gold);
+  border-radius:30px;padding:7px 12px;font-size:11px;
+}
+h1 {font-size:26px;margin:0 0 5px}
+h2 {font-size:17px;margin:0 0 17px}
+.muted,small {color:var(--muted)}
+.card {
+  background:var(--panel);border:1px solid #29292d;
+  border-radius:18px;padding:18px;margin-top:16px;
+}
+.balance {font-size:32px;font-weight:800;color:var(--gold);margin:8px 0}
+.grid {
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:12px;margin-top:15px;
+}
+.stat {background:#202023;border-radius:14px;padding:15px}
+.stat b {display:block;font-size:18px;margin-top:8px}
+.chartwrap {
+  display:flex;align-items:center;justify-content:center;
+  gap:25px;flex-wrap:wrap;
+}
+.donut {
+  width:180px;height:180px;border-radius:50%;
+  background:conic-gradient(#d6b35b 0% 0%,#333 0% 100%);
+  display:grid;place-items:center;flex-shrink:0;
+}
+.donut:after {
+  content:"";width:112px;height:112px;
+  background:var(--panel);border-radius:50%;
+}
+.legend {display:grid;gap:13px;min-width:175px}
+.legend div {display:flex;justify-content:space-between;gap:18px}
+.dot {
+  display:inline-block;width:9px;height:9px;
+  border-radius:50%;margin-right:8px;
+}
+.status {font-size:12px;margin-top:12px}
+footer {text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+.refresh {
+  background:#242426;border:1px solid #514426;
+  color:var(--gold);padding:11px 16px;
+  border-radius:11px;font-weight:650;
+}
+.error {color:#ff8585}
+@media(max-width:380px) {
+  .balance {font-size:27px}
+  .stat b {font-size:16px}
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="brand">AZ FINANCE</div>
+  <div class="pill">ALFAREZI.ID</div>
+</header>
+
+<section>
+  <h1>Dashboard Usaha</h1>
+  <div class="muted">Ringkasan keuangan Alfarezi.id</div>
+</section>
+
+<section class="card">
+  <div class="muted">Laba bersih bulan ini</div>
+  <div class="balance" id="profit">Memuat...</div>
+  <small id="period">Mengambil data dari server...</small>
+</section>
+
+<section class="grid">
+  <div class="stat">
+    <small>Total pemasukan</small>
+    <b id="income">-</b>
+  </div>
+  <div class="stat">
+    <small>Total pengeluaran</small>
+    <b id="expenses">-</b>
+  </div>
+  <div class="stat">
+    <small>Bahan</small>
+    <b id="materials">-</b>
+  </div>
+  <div class="stat">
+    <small>Operasional</small>
+    <b id="operations">-</b>
+  </div>
+  <div class="stat">
+    <small>Gaji</small>
+    <b id="wages">-</b>
+  </div>
+  <div class="stat">
+    <small>Jumlah transaksi</small>
+    <b id="count">-</b>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Komposisi keuangan</h2>
+  <div class="chartwrap">
+    <div class="donut" id="donut"></div>
+    <div class="legend">
+      <div><span><i class="dot" style="background:#d6b35b"></i>Bahan</span><b id="pMaterials">0%</b></div>
+      <div><span><i class="dot" style="background:#4d87c7"></i>Operasional</span><b id="pOperations">0%</b></div>
+      <div><span><i class="dot" style="background:#55a77b"></i>Gaji</span><b id="pWages">0%</b></div>
+      <div><span><i class="dot" style="background:#a78bd4"></i>Laba bersih</span><b id="pProfit">0%</b></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:12px;margin-top:18px">
+    Persentase dihitung dari pemasukan usaha bulan ini.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Status koneksi</h2>
+  <div id="status" class="status">Menghubungkan ke API...</div>
+  <button class="refresh" onclick="loadDashboard()">Muat ulang data</button>
+</section>
+
+<footer>AZ FINANCE • ALFAREZI.ID</footer>
+</main>
+
+<script>
+const API = "https://az-finance-api-v2.jngtbm9hg7.workers.dev/api/dashboard";
+
+const rupiah = n => "Rp" + Number(n || 0).toLocaleString("id-ID");
+
+function set(id, value) {
+  document.getElementById(id).textContent = value;
+}
+
+function percent(value, total) {
+  return total > 0 ? value / total * 100 : 0;
+}
+
+async function loadDashboard() {
+  set("status", "Mengambil data dari server...");
+  try {
+    const response = await fetch(API, {cache:"no-store"});
+    if (!response.ok) throw new Error("Server merespons " + response.status);
+
+    const d = await response.json();
+
+    const income = Number(d.total_income || 0);
+    const expenses = Number(d.total_expenses || 0);
+    const materials = Number(d.materials || 0);
+    const operations = Number(d.operations || 0);
+    const wages = Number(d.wages || 0);
+    const profit = Number(d.net_profit || 0);
+    const count = Number(d.transaction_count || 0);
+
+    set("profit", rupiah(profit));
+    set("income", rupiah(income));
+    set("expenses", rupiah(expenses));
+    set("materials", rupiah(materials));
+    set("operations", rupiah(operations));
+    set("wages", rupiah(wages));
+    set("count", count.toLocaleString("id-ID"));
+    set("period", "Periode: " + (d.period || "-"));
+
+    const total = income || (materials + operations + wages + profit);
+    const p1 = percent(materials,total);
+    const p2 = percent(operations,total);
+    const p3 = percent(wages,total);
+    const p4 = percent(profit,total);
+
+    set("pMaterials",p1.toFixed(1)+"%");
+    set("pOperations",p2.toFixed(1)+"%");
+    set("pWages",p3.toFixed(1)+"%");
+    set("pProfit",p4.toFixed(1)+"%");
+
+    const a = p1;
+    const b = a + p2;
+    const c = b + p3;
+    const e = c + p4;
+
+    document.getElementById("donut").style.background =
+      `conic-gradient(
+        #d6b35b 0% ${a}%,
+        #4d87c7 ${a}% ${b}%,
+        #55a77b ${b}% ${c}%,
+        #a78bd4 ${c}% ${e}%,
+        #333 ${e}% 100%
+      )`;
+
+    set("status","● Terhubung • Data berhasil diperbarui");
+    document.getElementById("status").className = "status";
+  } catch (error) {
+    set("status","Gagal mengambil data: " + error.message);
+    document.getElementById("status").className = "status error";
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
